@@ -1,49 +1,58 @@
 # ============================================================
-#  KRİPTO TARAYICI — AYARLAR
+#  KRİPTO TARAYICI v2 — AYARLAR
 #  Stratejiyi değiştirmek için sadece bu dosyayı düzenlemen yeterli.
 # ============================================================
 
+# --- Bildirim modu ---
+# Keşif aşamasında düşük tut: sistem bulduğu çoğu fırsatı yazar, hepsini kaydeder.
+# Veri biriktikçe yükselt (örn. 60): sadece güçlü fırsatlar gelir. Kayıt yine de tümü için sürer.
+NOTIFY_MIN_SCORE = 30           # Bu puanın altındaki sinyaller sadece kaydedilir, mesaj gelmez
+STRONG_SCORE = 75               # Bu puan ve üstü "🔥 Güçlü fırsat" olarak işaretlenir
+MAX_NOTIFY_PER_RUN = 4          # Bir taramada en fazla kaç sinyal mesajı (en yüksek puanlılar)
+
 # --- Tarama ---
-INTERVAL = "1h"                 # Grafik zaman dilimi (1 saatlik mumlar)
-QUOTE = "USDT"                  # Sadece USDT çiftleri taranır
-MIN_QUOTE_VOLUME_24H = 500_000  # 24 saatlik hacmi bundan düşük coinler elenir (satamama riski)
-MAX_CHANGE_24H = 25.0           # Son 24 saatte %25'ten fazla yükselmişse atla (geç kalınmış pompa)
+QUOTE = "USDT"
+MIN_QUOTE_VOLUME_24H = 3_000_000  # 24s hacmi bundan düşük coinler taranmaz (pompa ve satamama riski)
+MAX_CHANGE_24H = 30.0           # Son 24 saatte %30'dan fazla yükselmişse atla (geç kalınmış)
+MAX_CANDLE_GAIN = 12.0          # Sinyal mumu %12'den fazla sıçramışsa atla (tuzak riski)
 
-# --- Sinyal koşulları ---
-VOLUME_SPIKE = 3.0              # Son mumun hacmi, ortalamanın en az 3 katı olmalı
-VOLUME_LOOKBACK = 48            # Hacim ortalaması için bakılan mum sayısı (48 saat)
-BREAKOUT_LOOKBACK = 24          # Son 24 saatin en yükseğini yukarı kırmalı
-EMA_TREND = 50                  # Fiyat 50 mumluk ortalamanın üstünde olmalı (yükseliş trendi)
-MIN_CANDLE_GAIN = 1.0           # Sinyal mumu en az %1 yükselmiş olmalı
-MAX_CANDLE_GAIN = 12.0          # Tek mumda %12'den fazla sıçrama = tuzak riski, atla
-MIN_CLOSE_POSITION = 0.6        # Mum, aralığının üst %40'ında kapanmalı (uzun üst fitil = satış baskısı)
+# --- Kurulum tipleri ---
+# KIRILIM: son 24 saatin zirvesi hacimle yukarı kırıldı
+BREAKOUT_LOOKBACK = 24
+BREAKOUT_MIN_RVOL = 1.5         # Hacim, 48 saatlik ortalamanın en az 1,5 katı
+# GERI_CEKILME: yükseliş trendinde fiyat EMA20'ye geri çekildi ve oradan döndü
+PULLBACK_RSI_MIN = 40
+PULLBACK_RSI_MAX = 60
 
-# --- Bitcoin piyasa filtresi ---
-BTC_BLOCK_4H = -2.0             # BTC son 4 saatte %2'den fazla düştüyse yeni sinyal yok
-BTC_BLOCK_24H = -5.0            # BTC son 24 saatte %5'ten fazla düştüyse yeni sinyal yok
+# --- Bitcoin acil fren ---
+BTC_BLOCK_4H = -2.5             # BTC son 4 saatte %2,5'ten fazla düştüyse yeni sinyal yok
+BTC_BLOCK_24H = -6.0            # BTC son 24 saatte %6'dan fazla düştüyse yeni sinyal yok
 
-# --- İşlem planı ---
-TARGET1_PCT = 10.0              # Hedef 1: +%10 → yarısını sat, stop'u giriş fiyatına çek
-TARGET2_PCT = 20.0              # Hedef 2: +%20 → kalanını sat
-STOP_PCT = 6.0                  # Zarar-kes: -%6
-MAX_HOLD_HOURS = 72             # 72 saat içinde sonuçlanmazsa sanal işlem kapanır
+# --- İşlem planı (R tabanlı) ---
+# R = giriş ile stop arasındaki mesafe. Stop oluşursa kayıp 1R'dir.
+ATR_STOP_MULT = 2.0             # Stop = giriş − 2 × ATR (1 saatlik)
+MIN_STOP_PCT = 3.0              # Stop girişten en az %3 uzakta
+MAX_STOP_PCT = 12.0             # Stop girişten en fazla %12 uzakta
+T1_R = 1.5                      # Hedef 1 = giriş + 1,5R → yarısını sat, stop başa başa
+TRAIL_ATR_MULT = 2.5            # Kalan yarı: zirveden 2,5 × ATR geride takip eden stop
+MAX_HOLD_HOURS = 120            # 5 gün içinde kapanmazsa sanal işlem kapanır
 
 # --- Sanal işlem defteri ---
 VIRTUAL_STAKE = 20.0            # Her sinyale sanal olarak yatırılan miktar ($)
 FEE_PCT = 0.1                   # Alış ve satışta komisyon (%)
+SLIPPAGE_PCT = 0.2              # Gerçekçilik payı: alışta ve satışta fiyat bu kadar aleyhine (%)
 
 # --- Sınırlar ---
 COOLDOWN_HOURS = 24             # Aynı coin için 24 saat içinde ikinci sinyal yok
-MAX_SIGNALS_PER_RUN = 3         # Bir taramada en fazla 3 sinyal (en güçlüler)
-MAX_OPEN_TRADES = 15            # Aynı anda en fazla 15 açık sanal işlem
+MAX_OPEN_TRADES = 40            # Aynı anda en fazla 40 açık sanal işlem (veri toplamak için geniş)
 
-# --- Rapor ---
+# --- Raporlar ---
 TIMEZONE = "Europe/Istanbul"
+DAILY_SUMMARY_HOUR = 21         # Her akşam 21:00'den sonra günlük özet
 WEEKLY_REPORT_DAY = 6           # 0=Pazartesi ... 6=Pazar
-WEEKLY_REPORT_HOUR = 21         # Pazar 21:00'den sonra haftalık rapor
 
 # Taranmayacak coinler (stabil coinler, fiat, altın tokenleri)
 EXCLUDED_BASES = {
     "USDC", "FDUSD", "TUSD", "USDP", "DAI", "BUSD", "USDD", "PYUSD", "USDE",
-    "EUR", "EURI", "AEUR", "TRY", "BRL", "GBP", "PAXG", "XUSD", "USD1", "RLUSD",
+    "EUR", "EURI", "AEUR", "TRY", "BRL", "GBP", "PAXG", "XAUT", "XUSD", "USD1", "RLUSD",
 }
