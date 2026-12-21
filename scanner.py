@@ -194,8 +194,16 @@ def tg(method, **params):
 
 
 def send(text):
-    tg("sendMessage", chat_id=TG_CHAT, text=text, parse_mode="HTML",
-       disable_web_page_preview=True)
+    r = tg("sendMessage", chat_id=TG_CHAT, text=text, parse_mode="HTML",
+           disable_web_page_preview=True)
+    if r and not r.get("ok", True):
+        # biçimlendirme hatası olursa mesajı kaybetme: düz metin olarak gönder
+        print("Telegram reddetti:", r.get("description"))
+        plain = text
+        for tag in ("<b>", "</b>", "<i>", "</i>", "<code>", "</code>"):
+            plain = plain.replace(tag, "")
+        tg("sendMessage", chat_id=TG_CHAT, text=html.unescape(plain),
+           disable_web_page_preview=True)
 
 
 # ================================================================== durum
@@ -494,12 +502,18 @@ def report_text(state, days=None):
     btc_r = sum((C.VIRTUAL_STAKE * (1 - fee) ** 2 * t["btc_exit"] / t["btc_entry"] - C.VIRTUAL_STAKE)
                 / stake_risk(t) for t in done)
     verdict = "✅ Sistem BTC'yi tutmaktan iyi." if s["total"] > btc_r else "⚠️ Sadece BTC tutmak daha iyiydi."
+    eq = peak = dd = 0.0
+    for t in sorted(done, key=lambda t: t["closed"]):
+        eq += t["r"]
+        peak = max(peak, eq)
+        dd = max(dd, peak - eq)
     lines = [
         f"📈 <b>{title} — Sanal işlem raporu</b>",
         f"Kapanan: {s['n']} | Kazanan: %{s['win']:.0f}",
         f"Toplam: <b>{rfmt(s['total'])}</b> | İşlem başına: {rfmt(s['avg'])}",
         f"Aynı işlemlerde BTC tutsaydın: {rfmt(btc_r)}",
         verdict,
+        f"En büyük düşüş: {rfmt(-dd)} (zirveden en derin geri çekilme)",
     ]
     for g in ("A", "B", "C"):
         sg = stats([t for t in done if t["grade"] == g])
@@ -507,7 +521,7 @@ def report_text(state, days=None):
             lines.append(f"  {g}: {sg['n']} işlem, %{sg['win']:.0f} kazanan, ort. {rfmt(sg['avg'])}")
     real = [t for t in done if t.get("real")]
     if real:
-        lines.append(f"⭐ Gerçek işlemlerin ({len(real)}): {rfmt(sum(t['r'] for t in real))}")
+        lines.append(f"⭐ İşaretlediğin işlemlerin sanal sonucu ({len(real)}): {rfmt(sum(t['r'] for t in real))}")
     lines.append(f"\n<i>1R ≈ {C.VIRTUAL_STAKE:.0f} $'lık işlemde stop olunca kaybedilen tutar.</i>")
     return "\n".join(lines)
 
@@ -523,8 +537,8 @@ def analysis_text(state):
         ("Günlük trend", lambda t: "var" if t["f"]["trend_1d"] else "yok"),
         ("BTC trendi", lambda t: "yukarı" if t["f"]["btc_trend_1d"] else "aşağı"),
         ("BTC'ye göre güç", lambda t: "güçlü" if t["f"]["rs_btc_7d"] > 0 else "zayıf"),
-        ("ADX", lambda t: "≥25" if t["f"]["adx"] >= 25 else "<25"),
-        ("Hacim", lambda t: "≥2x" if t["f"]["rvol"] >= 2 else "<2x"),
+        ("ADX (trend gücü)", lambda t: "25 ve üstü" if t["f"]["adx"] >= 25 else "25 altı"),
+        ("Hacim", lambda t: "2x ve üstü" if t["f"]["rvol"] >= 2 else "2x altı"),
     ]
     lines = [f"🔬 <b>Neyin işe yaradığı ({len(done)} işlem)</b>", "<i>grup: işlem sayısı | kazanan % | ort. R</i>"]
     for name, key in groups:
